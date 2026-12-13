@@ -177,6 +177,14 @@ class _RemoteStore:
         return await self._api.scopes(key=key, entity=entity)
 
 
+class _RemoteDrivePathCache:
+    def __init__(self, runner: Runner) -> None:
+        self._runner = runner
+
+    def scoped(self, ctx: Any) -> ServiceProxy:
+        return self._runner.service("drive-path-cache")
+
+
 class _RemotePluginData:
     def __init__(self, runner: Runner) -> None:
         self._runner = runner
@@ -560,6 +568,7 @@ _SERVICE_PROXIES: dict[str, Callable[[Runner], Any]] = {
     "agent": _RemoteAgentService,
     "host-ops": _RemoteHostOps,
     "plugin-data": _RemotePluginData,
+    "drive-path-cache": _RemoteDrivePathCache,
     "plugin-health": _RemotePluginHealth,
     "plugin-routes": _RemotePluginRoutes,
     "plugin-callbacks": _RemoteCallbacks,
@@ -860,7 +869,9 @@ class Runner:
         call_token = rpc.current_call.set(headers.get(_CALL_HEADER, b"").decode("latin-1") or None)
         # The host sends a normalized locale. Missing headers preserve old-host behavior.
         language = headers.get(b"accept-language", b"zh-Hans").decode("latin-1")
-        locale_token = current_locale.set(language if language in {"en", "zh-Hans"} else "en")
+        locale_token = current_locale.set(
+            language if language in {"en", "zh-Hans", "de", "es"} else "en"
+        )
         try:
             if scope["path"].startswith("/_mc/"):
                 await self._control(scope, receive, send)
